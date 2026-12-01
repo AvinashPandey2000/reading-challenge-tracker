@@ -102,7 +102,7 @@ export class ReadingRepo {
       listId: book.listId as ListId | null,
       readable: content !== null,
       pagesApprox: content === null,
-      contentNote: this.content.note(),
+      contentNote: this.content.note(book),
       cover: book.cover as CoverTheme,
       progress: this.progress(book),
     };

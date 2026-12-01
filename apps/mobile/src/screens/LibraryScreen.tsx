@@ -66,7 +66,10 @@ export function LibraryScreen() {
   const pick = (ids: string[]) => ids.map((id) => byId.get(id)).filter((b): b is LibraryBook => !!b);
   const continueReading = pick(state.stats.continueReading);
   const recent = pick(state.stats.recentlyRead);
-  const note = books[0]?.contentNote;
+  // One banner only when every book opens the same stand-in text (the local override);
+  // per-book demo stand-ins are labelled on the book and reader pages instead.
+  const first = books[0]?.contentNote;
+  const note = first && books.every((b) => b.contentNote === first) ? first : null;
 
   return (
     <ScreenShell testID="library-scroll" keyboardShouldPersistTaps="handled">

@@ -226,3 +226,38 @@ describe("migration and local override", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe("demo stand-ins (DEMO_STAND_INS=1)", () => {
+  it("copyrighted books open a labelled public-domain stand-in; public-domain books are unchanged", async () => {
+    const standDb = tempDbPath();
+    const demo = await makeApp(standDb.path, new ContentStore({ overridePath: null, standIns: true }));
+    try {
+      const books = ((await demo.inject({ method: "GET", url: "/api/library" })).json() as LibraryResponse).books;
+      for (const [id, title] of [
+        ["the-hobbit", "The Wind in the Willows"],
+        ["matilda", "Alice's Adventures in Wonderland"],
+        ["a-brief-history-of-time", "Walden"],
+        ["the-diary-of-a-young-girl", "The Story of My Life"],
+      ]) {
+        const b = books.find((x) => x.id === id)!;
+        expect(b.readable).toBe(true);
+        expect(b.contentNote).toContain("still in copyright");
+        expect(b.contentNote).toContain(`“${title}”`);
+      }
+      expect(books.find((x) => x.id === "the-secret-garden")!.contentNote).toBeNull();
+
+      const details = (await demo.inject({ method: "GET", url: "/api/books/the-hobbit/details" })).json() as BookDetails;
+      expect(details.chapters.length).toBeGreaterThan(0);
+      const page = (await demo.inject({ method: "GET", url: "/api/books/the-hobbit/pages/1" })).json() as Page;
+      expect(page.paragraphs.length).toBeGreaterThan(0);
+    } finally {
+      await demo.close();
+      standDb.cleanup();
+    }
+  });
+
+  it("stay off by default", async () => {
+    expect((await book("the-hobbit")).readable).toBe(false);
+    expect((await get("/api/books/the-hobbit/pages/1")).statusCode).toBe(409);
+  });
+});
